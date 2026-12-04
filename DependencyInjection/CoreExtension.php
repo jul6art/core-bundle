@@ -6,6 +6,7 @@ namespace Jul6Art\CoreBundle\DependencyInjection;
 
 use Jul6Art\CoreBundle\Command\JsTranslationAuditCommand;
 use Jul6Art\CoreBundle\Command\PurgeCommand;
+use Jul6Art\CoreBundle\Command\RekeyCommand;
 use Jul6Art\CoreBundle\Controller\BulkActionRunner;
 use Jul6Art\CoreBundle\Controller\LocaleController;
 use Jul6Art\CoreBundle\Doctrine\Type\EncryptedTypeRegistrar;
@@ -579,7 +580,23 @@ class CoreExtension extends Extension implements PrependExtensionInterface
             ->setArguments([new Reference('doctrine.orm.entity_manager')]);
 
         $this->registerPurgeCommand($container, $purgeBatchSize, $purgeAliases);
+        $this->registerRekeyCommand($container);
         $this->registerBulkActionRunner($container);
+    }
+
+    /**
+     * Needs symfony/console and a key: without `core.encryption_key`, nothing is encrypted and nothing is to encrypt
+     * again ({@see self::registerEncryption()} runs first).
+     */
+    private function registerRekeyCommand(ContainerBuilder $container): void
+    {
+        if (!class_exists(Command::class) || !$container->hasDefinition(Encryptor::class)) {
+            return;
+        }
+
+        $container->register(RekeyCommand::class, RekeyCommand::class)
+            ->setArguments([new Reference(Encryptor::class), new Reference('doctrine')])
+            ->addTag('console.command', ['command' => 'core:encryption:rekey']);
     }
 
     /**

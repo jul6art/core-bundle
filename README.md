@@ -104,6 +104,16 @@ the same plaintext never produces the same ciphertext twice, and decryption
 authenticates the payload. Pass the key as an env var: it is read at runtime, not baked
 into the container.
 
+**A key that changes** (since 3.15) — rotated, or the host's once an application moves into another's kernel:
+`core:encryption:rekey` encrypts again, with the current key, what an entity manager's `encrypted_string` columns hold
+under the previous one. The option names the environment variable that holds the previous key, never the key itself;
+a value the current key already opens is left alone, and one that neither key opens stops the run before anything is
+written.
+
+```shell
+PREVIOUS_ENCRYPTION_KEY=… bin/console core:encryption:rekey --previous-key-env=PREVIOUS_ENCRYPTION_KEY --manager=apps_shop --dry-run
+```
+
 Log redaction
 -------------
 

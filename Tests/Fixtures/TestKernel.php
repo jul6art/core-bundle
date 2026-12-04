@@ -6,6 +6,7 @@ namespace Jul6Art\CoreBundle\Tests\Fixtures;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Jul6Art\CoreBundle\Command\PurgeCommand;
+use Jul6Art\CoreBundle\Command\RekeyCommand;
 use Jul6Art\CoreBundle\Controller\BulkActionRunner;
 use Jul6Art\CoreBundle\CoreBundle;
 use Jul6Art\CoreBundle\Doctrine\DQL\JsonTextFunction;
@@ -152,6 +153,7 @@ final class TestKernel extends Kernel
                     NumberFormatter::class,
                     NumberTypeGroupingExtension::class,
                     PurgeCommand::class,
+                    RekeyCommand::class,
                     // Les commandes du profileur : taguées, donc instanciées paresseusement — un
                     // mauvais câblage n'explose qu'à l'exécution. Les exposer permet au test de
                     // les résoudre, ce qui est le seul moyen de l'attraper.
