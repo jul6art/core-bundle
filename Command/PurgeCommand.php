@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Jul6Art\CoreBundle\Command;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\Persistence\ManagerRegistry;
 use Jul6Art\CoreBundle\Attribute\Purgeable;
 use Jul6Art\CoreBundle\Event\EntityPurgedEvent;
 use Jul6Art\CoreBundle\Service\BulkPurgeGuard;
@@ -27,12 +28,16 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
  * bin/console core:purge
  * bin/console core:purge --dry-run
  * bin/console core:purge --entity=AuditLog
+ * bin/console core:purge --manager=apps_shop
  * ```
  *
  * The command is registered only when the ORM and a lock factory are both available — see
  * the bundle extension. It takes a lock before doing any work: two concurrent purges would
  * race on the same rows, and a prevented concurrent run exits `SUCCESS` so a scheduler does
  * not page anyone for a guard working as intended.
+ *
+ * Without `--manager`, it purges the entities of the default entity manager; with it, those of the one named — an
+ * application mounted in another's kernel keeps its own (`apps_<name>`), and its schedule names it.
  *
  * It writes no audit trail of its own; it dispatches one {@see EntityPurgedEvent} per removed
  * row, after the flush, and lets the application record what it wants.
@@ -43,6 +48,9 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 )]
 final class PurgeCommand extends Command
 {
+    /** The entity manager of this run: the default one, or the one `--manager` names. */
+    private EntityManagerInterface $manager;
+
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly LockFactory $lockFactory,
@@ -51,6 +59,8 @@ final class PurgeCommand extends Command
         // Resolves an interval that names a parameter (`%app.retention%`). Optional so the
         // command still builds by hand; without it such an interval fails loudly below.
         private readonly ?ContainerBagInterface $parameters = null,
+        // The entity managers `--manager` names. Optional for the same reason.
+        private readonly ?ManagerRegistry $registry = null,
     ) {
         parent::__construct();
     }
@@ -60,7 +70,8 @@ final class PurgeCommand extends Command
     {
         $this
             ->addOption('dry-run', null, InputOption::VALUE_NONE, 'Show what would be purged without deleting')
-            ->addOption('entity', null, InputOption::VALUE_REQUIRED, 'Purge only this entity (short class name, e.g. AuditLog)');
+            ->addOption('entity', null, InputOption::VALUE_REQUIRED, 'Purge only this entity (short class name, e.g. AuditLog)')
+            ->addOption('manager', null, InputOption::VALUE_REQUIRED, 'Purge the entities of this entity manager instead of the default one');
     }
 
     #[\Override]
@@ -68,9 +79,20 @@ final class PurgeCommand extends Command
     {
         $io = new SymfonyStyle($input, $output);
 
+        $name = $input->getOption('manager');
+        $name = \is_string($name) && '' !== $name ? $name : null;
+        $manager = null === $name ? $this->entityManager : $this->namedManager($name);
+        if (!$manager instanceof EntityManagerInterface) {
+            $io->error(\sprintf('No entity manager "%s" to purge.', $name));
+
+            return Command::INVALID;
+        }
+        $this->manager = $manager;
+
         // Daily purge: a 1h TTL sits comfortably above the worst case (a large tenant with
         // many expired rows and batched flushes) and well below the interval between runs.
-        $lock = $this->lockFactory->createLock('core:purge', ttl: 3600);
+        // One lock per entity manager: two purges race only on the same rows.
+        $lock = $this->lockFactory->createLock(null === $name ? 'core:purge' : 'core:purge:'.$name, ttl: 3600);
 
         if (!$lock->acquire()) {
             $io->note('Another instance is already running, exiting.');
@@ -83,6 +105,16 @@ final class PurgeCommand extends Command
         } finally {
             $lock->release();
         }
+    }
+
+    private function namedManager(string $name): ?EntityManagerInterface
+    {
+        if (!$this->registry instanceof ManagerRegistry || !\in_array($name, array_keys($this->registry->getManagerNames()), true)) {
+            return null;
+        }
+        $manager = $this->registry->getManager($name);
+
+        return $manager instanceof EntityManagerInterface ? $manager : null;
     }
 
     private function entityFilter(InputInterface $input): ?string
@@ -115,7 +147,7 @@ final class PurgeCommand extends Command
             return Command::FAILURE;
         }
 
-        foreach ($this->entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
+        foreach ($this->manager->getMetadataFactory()->getAllMetadata() as $metadata) {
             $reflection = new \ReflectionClass($metadata->getName());
             $attributes = $reflection->getAttributes(Purgeable::class);
 
@@ -185,7 +217,7 @@ final class PurgeCommand extends Command
         bool $dryRun,
     ): int {
         $threshold = Clock::now($this->interval($purgeable));
-        $metadata = $this->entityManager->getClassMetadata($className);
+        $metadata = $this->manager->getClassMetadata($className);
         $idType = $metadata->hasField('id') ? $metadata->getTypeOfField('id') : null;
         $count = 0;
         $lastId = null;
@@ -225,7 +257,7 @@ final class PurgeCommand extends Command
                 // Collected before the remove: once flushed the entity is detached, and the
                 // event has to name a row that no longer exists.
                 $purged[] = ['id' => self::scalarOf($lastId), 'organizationId' => self::organizationOf($entity)];
-                $this->entityManager->remove($entity);
+                $this->manager->remove($entity);
             }
 
             if (null !== $previousCursor && $previousCursor === self::scalarOf($lastId)) {
@@ -233,12 +265,12 @@ final class PurgeCommand extends Command
             }
 
             if (!$dryRun && [] !== $purged) {
-                $this->entityManager->flush();
+                $this->manager->flush();
             }
 
             // The batch is gone from memory here, and only here: the events below carry
             // scalars, never the entities they name.
-            $this->entityManager->clear();
+            $this->manager->clear();
 
             foreach ($purged as $row) {
                 $this->eventDispatcher->dispatch(
@@ -281,7 +313,7 @@ final class PurgeCommand extends Command
     {
         $policies = [];
 
-        foreach ($this->entityManager->getMetadataFactory()->getAllMetadata() as $metadata) {
+        foreach ($this->manager->getMetadataFactory()->getAllMetadata() as $metadata) {
             $reflection = new \ReflectionClass($metadata->getName());
             if (null !== $entityFilter && $reflection->getShortName() !== $entityFilter) {
                 continue;
@@ -317,7 +349,7 @@ final class PurgeCommand extends Command
         $lastId = null;
 
         while (true) {
-            $builder = $this->entityManager->createQueryBuilder()
+            $builder = $this->manager->createQueryBuilder()
                 ->select('e.id AS id'.(null !== $organization ? ', '.$organization.' AS organizationId' : ''))
                 ->from($className, 'e')
                 ->where(\sprintf('e.%s < :threshold', $purgeable->field))
@@ -343,7 +375,7 @@ final class PurgeCommand extends Command
                 continue;
             }
 
-            $this->entityManager->createQuery(\sprintf('DELETE FROM %s e WHERE e.id IN (:ids)', $className))
+            $this->manager->createQuery(\sprintf('DELETE FROM %s e WHERE e.id IN (:ids)', $className))
                 ->setParameter('ids', $ids)
                 ->execute();
 
@@ -414,7 +446,7 @@ final class PurgeCommand extends Command
 
     private function batch(string $className, string $field, \DateTimeImmutable $threshold, mixed $lastId, ?string $idType): array
     {
-        $builder = $this->entityManager->createQueryBuilder()
+        $builder = $this->manager->createQueryBuilder()
             ->select('e')
             ->from($className, 'e')
             ->where(\sprintf('e.%s < :threshold', $field))

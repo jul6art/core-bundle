@@ -624,6 +624,7 @@ class CoreExtension extends Extension implements PrependExtensionInterface
                 new Reference('event_dispatcher'),
                 $batchSize,
                 new Reference('parameter_bag'),
+                new Reference('doctrine'),
             ])
             ->addTag('console.command', ['command' => implode('|', ['core:purge', ...$aliases])]);
     }
