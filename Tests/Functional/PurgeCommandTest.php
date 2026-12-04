@@ -8,6 +8,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Event\PostFlushEventArgs;
 use Doctrine\ORM\Events;
 use Doctrine\ORM\Tools\SchemaTool;
+use Doctrine\Persistence\ManagerRegistry;
 use Jul6Art\CoreBundle\Command\PurgeCommand;
 use Jul6Art\CoreBundle\Event\EntityPurgedEvent;
 use Jul6Art\CoreBundle\Tests\Fixtures\Entity\BulkPurgeableEntry;
@@ -336,6 +337,46 @@ final class PurgeCommandTest extends AbstractFunctionalTestCase
         } finally {
             $held->release();
         }
+    }
+
+    // ── gestionnaire nommé ───────────────────────────────────────────────
+
+    /**
+     * An application mounted in another's kernel keeps its entities in its own entity manager: `--manager` purges
+     * those, and never touches the default one's.
+     */
+    public function testANamedEntityManagerIsPurgedInsteadOfTheDefaultOne(): void
+    {
+        $this->log('-4 months');
+        $this->log('-2 months');
+
+        $default = $this->createMock(EntityManagerInterface::class);
+        $default->expects(self::never())->method(self::anything());
+        $registry = self::createStub(ManagerRegistry::class);
+        $registry->method('getManagerNames')->willReturn(['default' => 'doctrine.orm.default_entity_manager', 'apps_shop' => 'doctrine.orm.apps_shop_entity_manager']);
+        $registry->method('getManager')->willReturnCallback(fn (?string $name): EntityManagerInterface => 'apps_shop' === $name ? $this->entityManager : $default);
+        $factory = $this->container->get('lock.factory');
+        self::assertInstanceOf(LockFactory::class, $factory);
+        $dispatcher = $this->container->get('event_dispatcher');
+        self::assertInstanceOf(EventDispatcherInterface::class, $dispatcher);
+
+        $tester = new CommandTester(new PurgeCommand($default, $factory, $dispatcher, registry: $registry));
+        $tester->execute(['--manager' => 'apps_shop', '--entity' => 'PurgeableLog']);
+
+        self::assertSame(0, $tester->getStatusCode());
+        self::assertSame(1, $this->countRows('purgeable_log'));
+        self::assertStringContainsString('1 entities purged', $tester->getDisplay());
+    }
+
+    public function testAnEntityManagerThatDoesNotExistIsRefused(): void
+    {
+        $this->log('-4 months');
+
+        $tester = $this->runPurge(['--manager' => 'elsewhere']);
+
+        self::assertSame(2, $tester->getStatusCode());
+        self::assertStringContainsString('No entity manager "elsewhere" to purge.', $tester->getDisplay());
+        self::assertSame(1, $this->countRows('purgeable_log'), 'Nothing purged.');
     }
 
     // ── lots ──────────────────────────────────────────────────────────────

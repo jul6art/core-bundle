@@ -328,8 +328,13 @@ class AuditLog { … }
 ```shell
 bin/console core:purge --dry-run          # every policy and its retention, what it would remove; removes nothing
 bin/console core:purge --entity=AuditLog  # one entity only
+bin/console core:purge --manager=apps_shop # the entities of another entity manager (since 3.15)
 bin/console core:purge
 ```
+
+**Another entity manager** (since 3.15): without `--manager`, the purge reads the default entity manager's entities. An
+application mounted in another's kernel keeps its own (`apps_shop`), and its schedule names it — otherwise its rows
+would outlive their retention, unseen by the host's purge. Each entity manager has its own lock.
 
 **An interval may name a parameter** (since 3.2). An attribute argument must be a constant, so a
 retention an operator is meant to change is written as a parameter and resolved when the command
