@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Jul6Art\CoreBundle\DependencyInjection;
 
+use Jul6Art\CoreBundle\Command\DeploymentCommand;
 use Jul6Art\CoreBundle\Command\JsTranslationAuditCommand;
 use Jul6Art\CoreBundle\Command\PurgeCommand;
 use Jul6Art\CoreBundle\Command\RekeyCommand;
@@ -109,6 +110,7 @@ class CoreExtension extends Extension implements PrependExtensionInterface
         $this->registerFormatting($container, $config);
         $this->registerFlashTranslator($container, \is_array($config['flash'] ?? null) ? $config['flash'] : []);
         $this->registerDoctrineServices($container, self::purgeBatchSize($config), self::purgeAliases($config));
+        $this->registerDeploymentCommand($container);
         $this->registerPerformance($container, \is_array($config['performance'] ?? null) ? $config['performance'] : []);
         $this->registerJsTranslationAudit($container);
         $this->registerLogRedaction($container, \is_array($config['log_redaction'] ?? null) ? $config['log_redaction'] : []);
@@ -582,6 +584,21 @@ class CoreExtension extends Extension implements PrependExtensionInterface
         $this->registerPurgeCommand($container, $purgeBatchSize, $purgeAliases);
         $this->registerRekeyCommand($container);
         $this->registerBulkActionRunner($container);
+    }
+
+    /**
+     * Needs symfony/console: the tooling that deploys the application tells it so (`core:deployment`), and its listeners
+     * hear a {@see \Jul6Art\CoreBundle\Event\DeploymentEvent}.
+     */
+    private function registerDeploymentCommand(ContainerBuilder $container): void
+    {
+        if (!class_exists(Command::class)) {
+            return;
+        }
+
+        $container->register(DeploymentCommand::class, DeploymentCommand::class)
+            ->setArguments([new Reference('event_dispatcher'), new Reference('logger', ContainerInterface::NULL_ON_INVALID_REFERENCE)])
+            ->addTag('console.command', ['command' => 'core:deployment']);
     }
 
     /**
