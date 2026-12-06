@@ -43,6 +43,7 @@ feature:
 | `Controller\BulkActionRunner` | `composer require symfony/security-csrf` (and the ORM) |
 | `core.js_translations` (the `javascript` domain reaching the browser) | `composer require symfony/ux-translator` |
 | `Command\JsTranslationAuditCommand` (`core:i18n:js-audit`) | `composer require symfony/console` |
+| `Command\DeploymentCommand` (`core:deployment`) | `composer require symfony/console` |
 
 Start server
 ------------
@@ -113,6 +114,31 @@ written.
 ```shell
 PREVIOUS_ENCRYPTION_KEY=… bin/console core:encryption:rekey --previous-key-env=PREVIOUS_ENCRYPTION_KEY --manager=apps_shop --dry-run
 ```
+
+Its own deployment
+------------------
+
+The tooling that deploys an application tells it so (since 3.16), and its listeners hear a
+`Event\DeploymentEvent` (`core.deployment`): silence an alert that would only say the application is being deployed,
+announce it to a monitoring tool, warm something up once it is over.
+
+```shell
+bin/console core:deployment started  [--revision=<sha>]   # before the maintenance page goes up
+bin/console core:deployment finished [--revision=<sha>]   # once it is lifted
+bin/console core:deployment failed   [--revision=<sha>]   # when the deployment stops on an error
+```
+
+```php
+#[AsEventListener(event: DeploymentEvent::NAME)]
+public function onDeployment(DeploymentEvent $event): void
+{
+    $event->isStarted() ? $this->pause() : $this->resume(); // isOver(), isFailed(), getRevision(), getAt()
+}
+```
+
+**It never fails a deployment**: an unknown state, a revision that is not a commit (left out), a listener that throws —
+it says so and exits 0. Each listener is called on its own: one that fails is logged, and the next is still called.
+server-config calls it for every Symfony project it deploys.
 
 Log redaction
 -------------

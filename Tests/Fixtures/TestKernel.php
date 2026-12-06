@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Jul6Art\CoreBundle\Tests\Fixtures;
 
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
+use Jul6Art\CoreBundle\Command\DeploymentCommand;
 use Jul6Art\CoreBundle\Command\PurgeCommand;
 use Jul6Art\CoreBundle\Command\RekeyCommand;
 use Jul6Art\CoreBundle\Controller\BulkActionRunner;
@@ -152,6 +153,7 @@ final class TestKernel extends Kernel
                     MathCaptchaService::class,
                     NumberFormatter::class,
                     NumberTypeGroupingExtension::class,
+                    DeploymentCommand::class,
                     PurgeCommand::class,
                     RekeyCommand::class,
                     // Les commandes du profileur : taguées, donc instanciées paresseusement — un
