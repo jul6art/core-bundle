@@ -27,7 +27,7 @@
         <div class="sf-toolbar-info-piece"><b>Response size</b><span>{{ (record.response_size_bytes|default(0) / 1024)|number_format(1) }} KiB</span></div>
     {% endset %}
 
-    {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', { link: profiler_url, status: status }) }}
+    {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', {link: profiler_url, status: status}) }}
 {% endblock %}
 
 {% block menu %}
@@ -48,8 +48,8 @@
     {% if core_performance_route_exists('admin_performance_dashboard') %}
         <div class="perf-actions">
             <a href="{{ path('admin_performance_dashboard') }}" class="perf-btn" target="_blank" rel="noopener">Open full dashboard ↗</a>
-            <a href="{{ path('admin_performance_export', { format: 'csv' }) }}" class="perf-btn">Export CSV</a>
-            <a href="{{ path('admin_performance_export', { format: 'json' }) }}" class="perf-btn">Export JSON</a>
+            <a href="{{ path('admin_performance_export', {format: 'csv'}) }}" class="perf-btn">Export CSV</a>
+            <a href="{{ path('admin_performance_export', {format: 'json'}) }}" class="perf-btn">Export JSON</a>
             <form action="{{ path('admin_performance_clear') }}" method="post" style="display:inline;" onsubmit="return confirm('Clear all performance records?');">
                 <button type="submit" class="perf-btn perf-btn-danger">Clear store</button>
             </form>
