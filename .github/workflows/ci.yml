@@ -104,3 +104,6 @@ jobs:
 
             - name: Rector
               run: vendor/bin/rector process --dry-run --no-progress-bar
+
+            - name: twigcs
+              run: composer twigcs
