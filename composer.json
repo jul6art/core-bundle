@@ -36,6 +36,7 @@
     "require-dev": {
         "fakerphp/faker": "^1.24.1",
         "friendsofphp/php-cs-fixer": "^3.95.27",
+        "friendsoftwig/twigcs": "^6.7",
         "phpstan/extension-installer": "^1.4.3",
         "phpstan/phpstan": "^2.3.4",
         "phpstan/phpstan-doctrine": "^2.0.28",
@@ -98,10 +99,12 @@
         "phpstan": "phpstan analyse --memory-limit=1G",
         "rector": "rector process",
         "rector-check": "rector process --dry-run",
+        "twigcs": "twigcs . --exclude '#^(vendor|var|node_modules)/#' --severity warning",
         "test": "phpunit",
         "qa": [
             "@cs-check",
             "@rector-check",
+            "@twigcs",
             "@phpstan",
             "@test"
         ]
