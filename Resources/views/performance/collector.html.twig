@@ -2,30 +2,30 @@
 
 {% block toolbar %}
     {% set record = collector.record %}
-    {% set queryCount = record.query_count|default(0) %}
-    {% set durationMs = record.duration_ms|default(0) %}
-    {% set distinctCount = record.distinct_query_count|default(0) %}
+    {% set query_count = record.query_count|default(0) %}
+    {% set duration_ms = record.duration_ms|default(0) %}
+    {% set distinct_count = record.distinct_query_count|default(0) %}
 
     {% set status = '' %}
-    {% if queryCount >= 50 %}{% set status = 'red' %}{% elseif queryCount >= 20 %}{% set status = 'yellow' %}{% endif %}
+    {% if query_count >= 50 %}{% set status = 'red' %}{% elseif query_count >= 20 %}{% set status = 'yellow' %}{% endif %}
 
     {% set icon %}
         <span class="sf-toolbar-label">
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
         </span>
-        <span class="sf-toolbar-value">{{ queryCount }}</span>
+        <span class="sf-toolbar-value">{{ query_count }}</span>
         <span class="sf-toolbar-label"> queries</span>
     {% endset %}
 
     {% set text %}
         <div class="sf-toolbar-info-piece"><b>Route</b><span>{{ record.route|default('(unmatched)') }}</span></div>
         <div class="sf-toolbar-info-piece"><b>Method / status</b><span>{{ record.method|default('-') }} / {{ record.status_code|default('-') }}</span></div>
-        <div class="sf-toolbar-info-piece"><b>Total duration</b><span>{{ durationMs|number_format(1) }} ms</span></div>
-        <div class="sf-toolbar-info-piece"><b>DB queries</b><span>{{ queryCount }} ({{ distinctCount }} distinct)</span></div>
+        <div class="sf-toolbar-info-piece"><b>Total duration</b><span>{{ duration_ms|number_format(1) }} ms</span></div>
+        <div class="sf-toolbar-info-piece"><b>DB queries</b><span>{{ query_count }} ({{ distinct_count }} distinct)</span></div>
         <div class="sf-toolbar-info-piece"><b>DB time</b><span>{{ record.db_time_ms|default(0)|number_format(1) }} ms</span></div>
         <div class="sf-toolbar-info-piece"><b>Peak memory</b><span>{{ (record.memory_peak_bytes|default(0) / 1048576)|number_format(1) }} MiB</span></div>
         <div class="sf-toolbar-info-piece"><b>Response size</b><span>{{ (record.response_size_bytes|default(0) / 1024)|number_format(1) }} KiB</span></div>
-    {% endset %}
+    {% endset %}{# twigcs use-var icon, text #}{# read by the included @WebProfiler/Profiler/toolbar_item.html.twig #}
 
     {{ include('@WebProfiler/Profiler/toolbar_item.html.twig', {link: profiler_url, status: status}) }}
 {% endblock %}
