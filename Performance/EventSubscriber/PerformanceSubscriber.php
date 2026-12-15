@@ -92,6 +92,19 @@ final class PerformanceSubscriber implements EventSubscriberInterface
         return str_starts_with($route, $this->ignoredRoutePrefix);
     }
 
+    /**
+     * The path and the NAMES of the query parameters (`/search?q&page`), never their values: the profiler counts
+     * requests by route, and a value — a search term, a token, an e-mail address — has no business in its store or
+     * in its export.
+     */
+    private static function uriWithoutValues(Request $request): string
+    {
+        $path = $request->getBaseUrl().$request->getPathInfo();
+        $names = array_map(strval(...), array_keys($request->query->all()));
+
+        return [] === $names ? $path : $path.'?'.implode('&', $names);
+    }
+
     private function buildRecord(Request $request, Response $response): PerformanceRecord
     {
         $startTime = $request->server->get('REQUEST_TIME_FLOAT');
@@ -115,7 +128,7 @@ final class PerformanceSubscriber implements EventSubscriberInterface
             timestamp: microtime(true),
             route: $request->attributes->get('_route'),
             method: $request->getMethod(),
-            uri: $request->getRequestUri(),
+            uri: self::uriWithoutValues($request),
             statusCode: $response->getStatusCode(),
             durationMs: $durationMs,
             memoryPeakBytes: memory_get_peak_usage(true),
