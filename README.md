@@ -1141,6 +1141,7 @@ core:
         decimal_separator: ','
         thousands_separator: ~     # default: a non-breaking space
         decimals: 2
+        currency_symbol: false     # true: format_money writes « 38,00 € » rather than « 38,00 EUR » (3.17)
 ```
 
 The defaults follow the French / Luxembourg convention. The thousands separator is a
@@ -1150,6 +1151,10 @@ lines. The percent sign is glued the same way.
 `format_quantity` is for what is **counted** — stock levels, thresholds, line quantities. It rounds
 to the configured decimals, then drops the trailing zeros: a `decimal(_, 2)` column hands back
 `2.00` for two pieces, and `2,00` reads as a price.
+
+`currency_symbol` writes the symbol of a currency that has one of its own — `€`, `£`, `¥` — after a non-breaking
+space; a currency without one (`CHF`), or whose sign names several (`$`), keeps its ISO code. It is off by default, so
+an application chooses it once, for every amount it shows.
 
 Nothing to format returns an **empty string**, never a `0` or a dash — so the template decides:
 `{{ value|format_number ?: '—' }}`.

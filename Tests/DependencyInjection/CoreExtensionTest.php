@@ -12,6 +12,7 @@ use Jul6Art\CoreBundle\Logger\QueryStringRedactingProcessor;
 use Jul6Art\CoreBundle\Security\CspNonce;
 use Jul6Art\CoreBundle\Security\SecretsGuard;
 use Jul6Art\CoreBundle\Security\SecretsGuardWarmer;
+use Jul6Art\CoreBundle\Service\NumberFormatter;
 use Jul6Art\CoreBundle\Twig\ClockExtension;
 use Jul6Art\CoreBundle\Twig\CspExtension;
 use Monolog\Formatter\HtmlFormatter;
@@ -38,6 +39,18 @@ final class CoreExtensionTest extends TestCase
 
         $calls = array_column($definition->getMethodCalls(), 0);
         self::assertSame(['setRequestStack', 'setTokenStorage', 'setTranslator'], $calls);
+    }
+
+    /** `number_format.currency_symbol` reaches the formatter: the one switch between « 38,00 EUR » and « 38,00 € ». */
+    public function testTheCurrencySymbolSwitchReachesTheFormatter(): void
+    {
+        $container = $this->containerBuilder();
+        new CoreExtension()->load([['number_format' => ['currency_symbol' => true]]], $container);
+        self::assertTrue($container->getDefinition(NumberFormatter::class)->getArgument(3));
+
+        $container = $this->containerBuilder();
+        new CoreExtension()->load([], $container);
+        self::assertFalse($container->getDefinition(NumberFormatter::class)->getArgument(3), 'Off by default: the ISO code stays.');
     }
 
     /**

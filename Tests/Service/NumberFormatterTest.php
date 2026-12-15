@@ -73,6 +73,22 @@ final class NumberFormatterTest extends TestCase
         self::assertSame('1'.self::NBSP.'234,56 EUR', new NumberFormatter()->formatMoney(1234.56, 'EUR'));
     }
 
+    /**
+     * `currency_symbol` : le symbole d'une devise qu'il connaît (« 38,00 € »), après une espace insécable comme le code ;
+     * une devise sans symbole consacré garde son code ISO — un « € » à côté d'un montant en francs suisses serait une
+     * erreur, pas une coquetterie.
+     */
+    public function testMoneyWritesTheSymbolWhenAsked(): void
+    {
+        $formatter = new NumberFormatter(currencySymbol: true);
+
+        self::assertSame('1'.self::NBSP.'234,56'.self::NBSP.'€', $formatter->formatMoney(1234.56, 'EUR'));
+        self::assertSame('38,00'.self::NBSP.'€', $formatter->formatMoney(38, 'eur'));
+        self::assertSame('12,00'.self::NBSP.'£', $formatter->formatMoney(12, 'GBP'));
+        self::assertSame('12,00 CHF', $formatter->formatMoney(12, 'CHF'));
+        self::assertSame('', $formatter->formatMoney(null, 'EUR'));
+    }
+
     public function testMoneyOfNothingIsNothing(): void
     {
         self::assertSame('', new NumberFormatter()->formatMoney(null, 'EUR'));

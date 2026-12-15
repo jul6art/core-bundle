@@ -43,6 +43,7 @@ final class ConfigurationTest extends TestCase
                 'decimal_separator' => ',',
                 'thousands_separator' => "\u{00A0}",
                 'decimals' => 2,
+                'currency_symbol' => false,
             ],
             'form' => ['number_grouping' => false],
             'log_redaction' => ['enabled' => true, 'parameters' => ['_hash', 'token', '_token', 'q', 'search']],

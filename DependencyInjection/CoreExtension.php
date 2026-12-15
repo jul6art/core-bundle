@@ -448,6 +448,7 @@ class CoreExtension extends Extension implements PrependExtensionInterface
                 self::asStringOr($numberFormat['decimal_separator'] ?? null, ','),
                 self::asStringOr($numberFormat['thousands_separator'] ?? null, "\u{00A0}"),
                 \is_int($numberFormat['decimals'] ?? null) ? $numberFormat['decimals'] : 2,
+                true === ($numberFormat['currency_symbol'] ?? false),
             ]);
 
         if (class_exists(AbstractExtension::class)) {

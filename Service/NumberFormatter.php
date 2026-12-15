@@ -24,10 +24,19 @@ final readonly class NumberFormatter
     /** Non-breaking space (U+00A0): reads as a space, never breaks a line. */
     private const string NBSP = "\u{00A0}";
 
+    /**
+     * The symbols `formatMoney()` writes when `currency_symbol` is on — only those that name ONE currency: a « $ »
+     * says nothing of the dollar it is, and a currency missing here keeps its ISO code.
+     *
+     * @var array<string, string>
+     */
+    private const array SYMBOLS = ['EUR' => '€', 'GBP' => '£', 'JPY' => '¥'];
+
     public function __construct(
         private string $decimalSeparator = ',',
         private string $thousandsSeparator = self::NBSP,
         private int $decimals = self::DEFAULT_DECIMALS,
+        private bool $currencySymbol = false,
     ) {
     }
 
@@ -78,8 +87,15 @@ final readonly class NumberFormatter
     public function formatMoney(int|float|string|null $value, string $currency, ?int $decimals = null): string
     {
         $formatted = $this->format($value, $decimals);
+        if ('' === $formatted) {
+            return '';
+        }
 
-        return '' === $formatted ? '' : $formatted.' '.$currency;
+        // `currency_symbol` (3.17) : « 38,00 € » rather than « 38,00 EUR », after a non-breaking space so the symbol
+        // never leaves its amount on a line of its own. A currency without a symbol of its own keeps its code.
+        $symbol = $this->currencySymbol ? (self::SYMBOLS[strtoupper($currency)] ?? null) : null;
+
+        return null === $symbol ? $formatted.' '.$currency : $formatted.self::NBSP.$symbol;
     }
 
     /**
