@@ -120,7 +120,7 @@ final class LocaleListenerTest extends TestCase
         $visitor->setSession($session);
         $visitor->attributes->set('_locale', 'fr');
         $this->listener(remember: ['route'])->onKernelRequest($this->event($visitor));
-        self::assertFalse($session->isStarted(), 'A visitor\'s page never leaves with a session it did not have.');
+        self::assertFalse($session->isStarted(), "A visitor's page never leaves with a session it did not have.");
         self::assertSame('fr', $visitor->getLocale(), 'The address still decides the page.');
     }
 

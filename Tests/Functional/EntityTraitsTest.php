@@ -47,7 +47,7 @@ final class EntityTraitsTest extends AbstractFunctionalTestCase
         $chronicle = $this->persist(new Chronicle());
 
         self::assertNotNull($chronicle->getCreatedAt());
-        self::assertNull($chronicle->getUpdatedAt(), 'Une ligne jamais modifiée ne doit pas prétendre l\'avoir été.');
+        self::assertNull($chronicle->getUpdatedAt(), "Une ligne jamais modifiée ne doit pas prétendre l'avoir été.");
     }
 
     public function testUpdatedAtIsStampedOnTheFirstUpdateOnly(): void
@@ -96,7 +96,7 @@ final class EntityTraitsTest extends AbstractFunctionalTestCase
         self::assertNotNull($note->getCreatedAt());
         self::assertFalse(
             $this->entityManager->getClassMetadata(Note::class)->hasField('updatedAt'),
-            'CreatedAtTrait ne doit pas introduire updated_at — c\'est toute la raison de son existence.',
+            "CreatedAtTrait ne doit pas introduire updated_at — c'est toute la raison de son existence.",
         );
     }
 

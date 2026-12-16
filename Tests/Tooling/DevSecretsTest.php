@@ -63,7 +63,7 @@ final class DevSecretsTest extends TestCase
         self::assertNotSame('change_me_jwt_passphrase', $written['JWT_PASSPHRASE'] ?? null);
         self::assertNotSame('committed-storage-secret-0123456789', $written['STORAGE_SECRET'] ?? null);
         foreach (['MERCURE_JWT_SECRET', 'JWT_PASSPHRASE', 'STORAGE_SECRET'] as $name) {
-            self::assertStringContainsString($name.': the workstation\'s value is one the secrets guard refuses', $output);
+            self::assertStringContainsString($name.": the workstation's value is one the secrets guard refuses", $output);
         }
         self::assertStringContainsString('signs no token', $output, 'The local pair stays the development one: never regenerated for a refused passphrase.');
         self::assertStringNotContainsString('CONSOLE', $output);
@@ -111,7 +111,7 @@ final class DevSecretsTest extends TestCase
         [$exit, $output] = $this->execute([]);
 
         self::assertSame(1, $exit);
-        self::assertStringContainsString('run it from the project\'s root', $output);
+        self::assertStringContainsString("run it from the project's root", $output);
         self::assertFileDoesNotExist($this->project.'/.env.prod.local');
     }
 

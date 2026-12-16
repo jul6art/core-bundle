@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveEmptyClassMethodRector;
 use Rector\Php80\Rector\Class_\ClassPropertyAssignToConstructorPromotionRector;
 use Rector\Symfony\Symfony80\Rector\Class_\RemoveEraseCredentialsRector;
 
@@ -30,15 +30,14 @@ return RectorConfig::configure()
         codeQuality: true,
         typeDeclarations: true,
         privatization: true,
-        earlyReturn: true,
+        // codingStyle: since Rector 2.9, earlyReturn is deprecated and its rules live in codeQuality and codingStyle.
+        codingStyle: true,
         doctrineCodeQuality: true,
         symfonyCodeQuality: true,
     )
     ->withAttributesSets(symfony: true, doctrine: true, phpunit: true)
     ->withComposerBased(doctrine: true, symfony: true, phpunit: true)
     ->withSkip([
-        // Pure helpers are deliberately static: it documents that they touch no state.
-        LocallyCalledStaticMethodToNonStaticRector::class,
         // Doctrine entities keep their mapped properties out of the constructor, so
         // the test fixtures stay representative of real consumer code.
         ClassPropertyAssignToConstructorPromotionRector::class => [
@@ -49,5 +48,11 @@ return RectorConfig::configure()
         // interface on 7.4, where the classes would turn abstract and fail to load — the `lowest deps`
         // job. A bundle promising `^7.4 || ^8.0` keeps both. Same skip as admin-bundle.
         RemoveEraseCredentialsRector::class,
+        // The same reason, seen from deadCode: with Symfony 8 installed, the empty `eraseCredentials()` of the test users
+        // implements no interface any more and Rector 2.9 deletes it — on 7.4 the anonymous classes would not load.
+        RemoveEmptyClassMethodRector::class => [
+            __DIR__.'/Tests/Translation/Locale/LocalePreferenceTest.php',
+            __DIR__.'/Tests/Translation/Locale/SourcesTest.php',
+        ],
     ])
     ->withImportNames(importShortClasses: false, removeUnusedImports: true);

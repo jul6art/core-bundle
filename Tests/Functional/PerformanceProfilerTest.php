@@ -109,7 +109,7 @@ final class PerformanceProfilerTest extends AbstractFunctionalTestCase
         $tracker->end($tracker->start('SELECT * FROM b'));
 
         self::assertSame(3, $tracker->getQueryCount());
-        self::assertSame(2, $tracker->getDistinctCount(), 'Deux requêtes identiques comptent pour une seule distincte — c\'est ainsi qu\'un N+1 se voit.');
+        self::assertSame(2, $tracker->getDistinctCount(), "Deux requêtes identiques comptent pour une seule distincte — c'est ainsi qu'un N+1 se voit.");
 
         $tracker->reset();
         self::assertSame(0, $tracker->getQueryCount());
@@ -191,7 +191,7 @@ final class PerformanceProfilerTest extends AbstractFunctionalTestCase
         self::assertStringNotContainsString(
             'app_admin_performance_',
             $source->getCode(),
-            'Les routes de l\'écran s\'appellent admin_performance_* — le préfixe que le collecteur ignore.',
+            "Les routes de l'écran s'appellent admin_performance_* — le préfixe que le collecteur ignore.",
         );
     }
 
