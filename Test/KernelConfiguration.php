@@ -56,7 +56,9 @@ final class KernelConfiguration
     {
         $merged = [];
         foreach ($this->container->getExtensionConfig($name) as $config) {
-            $merged = array_replace_recursive($merged, $config);
+            if (\is_array($config)) {
+                $merged = array_replace_recursive($merged, $config);
+            }
         }
 
         // A configuration's first level is named: its nodes.

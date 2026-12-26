@@ -358,6 +358,7 @@ final class CoreExtensionTest extends TestCase
         $handlers = [];
 
         foreach ($container->getExtensionConfig('monolog') as $config) {
+            self::assertIsArray($config);
             /** @var array<string, array<string, mixed>> $configHandlers */
             $configHandlers = $config['handlers'] ?? [];
             $handlers = [...$handlers, ...$configHandlers];
