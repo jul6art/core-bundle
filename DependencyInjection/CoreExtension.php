@@ -53,6 +53,7 @@ use Jul6Art\CoreBundle\Twig\PerformanceExtension;
 use Monolog\Formatter\HtmlFormatter;
 use Monolog\LogRecord;
 use Symfony\Bundle\FrameworkBundle\DataCollector\AbstractDataCollector;
+use Symfony\Component\AssetMapper\AssetMapperInterface;
 use Symfony\Component\Config\Definition\Exception\InvalidConfigurationException;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\Console\Command\Command;
@@ -674,6 +675,7 @@ class CoreExtension extends Extension implements PrependExtensionInterface
         }
 
         $this->prependJsTranslations($container);
+        $this->prependAssetPaths($container);
 
         $bundles = $container->getParameter('kernel.bundles');
 
@@ -690,6 +692,24 @@ class CoreExtension extends Extension implements PrependExtensionInterface
                 'handlers' => $this->buildEmailDebugHandlers($container, $config),
             ]);
         }
+    }
+
+    /**
+     * Declares this bundle's JavaScript to AssetMapper (3.18), as the Symfony UX packages do: a project without Encore
+     * has no alias to `vendor/`, and copied the controllers it wanted. Nothing without AssetMapper: the key would
+     * switch on a component the application does not have.
+     */
+    private function prependAssetPaths(ContainerBuilder $container): void
+    {
+        $bundles = $container->getParameter('kernel.bundles');
+
+        if (!interface_exists(AssetMapperInterface::class) || !\is_array($bundles) || !isset($bundles['FrameworkBundle'])) {
+            return;
+        }
+
+        $container->prependExtensionConfig('framework', [
+            'asset_mapper' => ['paths' => [__DIR__.'/../assets' => '@jul6art/core-bundle']],
+        ]);
     }
 
     /**

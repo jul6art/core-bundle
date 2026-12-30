@@ -19,6 +19,7 @@ use Monolog\Formatter\HtmlFormatter;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
+use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\MonologBundle\MonologBundle;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBag;
@@ -218,6 +219,28 @@ final class CoreExtensionTest extends TestCase
     public function testPrependLeavesMonologAloneOutsideProd(): void
     {
         self::assertSame([], $this->monologHandlers($this->prepend([], 'dev')));
+    }
+
+    /** An AssetMapper project has no alias to `vendor/`: without this path it copied the controllers it wanted. */
+    public function testTheJavaScriptOfTheBundleIsDeclaredToAssetMapper(): void
+    {
+        $container = new ContainerBuilder(new ParameterBag(['kernel.bundles' => ['FrameworkBundle' => FrameworkBundle::class], 'kernel.environment' => 'dev']));
+        $extension = new CoreExtension();
+        $container->registerExtension($extension);
+        $container->loadFromExtension('core', []);
+
+        $extension->prepend($container);
+
+        self::assertSame(
+            [['asset_mapper' => ['paths' => [\dirname(__DIR__, 2).'/DependencyInjection/../assets' => '@jul6art/core-bundle']]]],
+            $container->getExtensionConfig('framework'),
+        );
+    }
+
+    /** Configuring an extension the kernel does not have blows the container up at boot. */
+    public function testNothingIsDeclaredToAssetMapperWithoutFrameworkBundle(): void
+    {
+        self::assertSame([], $this->prepend([])->getExtensionConfig('framework'));
     }
 
     public function testPrependIsSkippedWithoutMonologBundle(): void

@@ -636,6 +636,23 @@ translate at all: it cannot import the project's `translator.js`, because the pa
 > attribute goes, the catalogue does — and no controller changes in between. The attribute is a
 > transitional path, not a feature.
 
+### The cursor in the first field in error (3.18)
+
+`controllers/first-error_controller` puts the cursor in the first field in error after a refused submission
+(`[aria-invalid="true"]`, a Select2 through its `.select2-selection`), and does nothing on a form without error: a
+keyboard or a screen-reader user otherwise lands on `<body>` after a 422. A project re-exports it under the identifier
+`form--first-error` and mounts it on every form from its form theme (`form_start`):
+
+```js
+// assets/controllers/form/first_error_controller.js
+
+// With AssetMapper: the bundle declares its `assets/` directory, the import goes by the file.
+export { default } from '../../../vendor/jul6art/core-bundle/assets/controllers/first-error_controller.js';
+
+// With Webpack Encore: by the alias.
+export { default } from '@jul6art/core-bundle/controllers/first-error_controller';
+```
+
 ### Guard it
 
 ```php
