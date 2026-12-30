@@ -1,0 +1,6 @@
+proofs/raw/
+journal.jsonl
+lookups.yaml
+lock
+lock.break
+*.tmp

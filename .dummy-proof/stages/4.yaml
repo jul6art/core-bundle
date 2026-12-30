@@ -1,0 +1,19 @@
+stage: 4
+since: 2026-12-30T19:59:28.510Z
+boxes:
+  - id: batches
+    label:
+      en: Every batch is done
+      fr: Tous les lots sont faits
+    expects:
+      type: breakdown
+      holds: done
+    status: empty
+  - id: full-suite
+    label:
+      en: The whole suite is green
+      fr: La suite complète est verte
+    expects:
+      type: tests
+      atLeast: last-batch
+    status: empty

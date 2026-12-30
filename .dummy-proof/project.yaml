@@ -1,0 +1,15 @@
+# The identity sheet of the project.
+# Where its state and its documents are kept: "repository", with the code, or "local".
+documents: repository
+name: core-bundle
+remote: https://github.com/jul6art/core-bundle.git
+branch: master
+documentsLanguage: en
+conversation: fr
+license: MIT
+tests:
+  command:
+    - vendor/bin/phpunit
+    - --log-junit
+    - .phpunit.cache/junit.xml
+  report: .phpunit.cache/junit.xml
