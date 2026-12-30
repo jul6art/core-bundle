@@ -1,4 +1,4 @@
-import { t as translate } from '../i18n/registry';
+import { t as translate } from '../i18n/registry.js';
 
 /**
  * Gives a Stimulus controller a `t(key, parameters)` method.
